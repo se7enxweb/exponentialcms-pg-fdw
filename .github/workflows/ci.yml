@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  PGRX_VERSION: 0.19.2
+  RUST_TOOLCHAIN: 1.97.1
+
+jobs:
+  meta:
+    name: Metadata and mock
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versions and META.json
+        run: python3 scripts/check-versions.py
+      - name: The mock server answers like a site
+        run: |
+          python3 tests/mock/server.py 8787 &
+          sleep 1
+          curl -fsS http://127.0.0.1:8787/api/content/v1/version
+          curl -fsS 'http://127.0.0.1:8787/api/content/v1/locations/2/children?limit=2' | python3 -m json.tool | head -20
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/content/v1/classes)" = 403
+
+  test:
+    name: PostgreSQL ${{ matrix.pg }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: [13, 14, 15, 16, 17, 18]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: pg${{ matrix.pg }}
+      - name: PostgreSQL ${{ matrix.pg }}
+        run: scripts/install-postgres.sh ${{ matrix.pg }}
+      - name: cargo-pgrx
+        run: |
+          if ! cargo pgrx --version 2>/dev/null | grep -q "$PGRX_VERSION"; then
+            cargo install --locked cargo-pgrx --version "$PGRX_VERSION"
+          fi
+          cargo pgrx init --pg${{ matrix.pg }} /usr/lib/postgresql/${{ matrix.pg }}/bin/pg_config
+      - name: rustfmt
+        if: matrix.pg == 17
+        run: cargo fmt --check
+      - name: clippy
+        run: cargo clippy --no-default-features --features "pg${{ matrix.pg }} pg_test" --tests -- -D warnings
+      - name: Mock server
+        run: |
+          python3 tests/mock/server.py 8787 > mock.log 2>&1 &
+          sleep 1
+          curl -fsS http://127.0.0.1:8787/api/content/v1/version >/dev/null
+      - name: Tests
+        run: cargo pgrx test --no-default-features --features "pg${{ matrix.pg }}" pg${{ matrix.pg }}
+      - name: Mock log
+        if: always()
+        run: cat mock.log || true
+
+  demo:
+    name: Demo against demo.exponential.earth
+    runs-on: ubuntu-24.04
+    env:
+      PG: 17
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: demo-pg17
+      - name: PostgreSQL
+        run: scripts/install-postgres.sh "$PG"
+      - name: cargo-pgrx
+        run: |
+          if ! cargo pgrx --version 2>/dev/null | grep -q "$PGRX_VERSION"; then
+            cargo install --locked cargo-pgrx --version "$PGRX_VERSION"
+          fi
+          cargo pgrx init --pg$PG /usr/lib/postgresql/$PG/bin/pg_config
+      - name: Install the extension
+        run: cargo pgrx install --release --no-default-features --features "pg$PG" --pg-config /usr/lib/postgresql/$PG/bin/pg_config
+      - name: Example queries (read-only, anonymous)
+        run: |
+          sudo systemctl start postgresql || sudo pg_ctlcluster $PG main start
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -X -f examples/demo.sql 2>&1 | tee demo.out
+          {
+            echo '## exponential_fdw against https://demo.exponential.earth'
+            echo
+            echo '```text'
+            cat demo.out
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  PGRX_VERSION: 0.19.2
+  RUST_TOOLCHAIN: 1.97.1
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag names the version of the sources
+        run: python3 scripts/check-versions.py "$GITHUB_REF_NAME"
+
+  package:
+    name: Package for PostgreSQL ${{ matrix.pg }}
+    needs: check
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        pg: [13, 14, 15, 16, 17, 18]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-pg${{ matrix.pg }}
+      - name: PostgreSQL ${{ matrix.pg }}
+        run: scripts/install-postgres.sh ${{ matrix.pg }}
+      - name: cargo-pgrx
+        run: |
+          if ! cargo pgrx --version 2>/dev/null | grep -q "$PGRX_VERSION"; then
+            cargo install --locked cargo-pgrx --version "$PGRX_VERSION"
+          fi
+          cargo pgrx init --pg${{ matrix.pg }} /usr/lib/postgresql/${{ matrix.pg }}/bin/pg_config
+      - name: Package
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cargo pgrx package --no-default-features --features "pg${{ matrix.pg }}" \
+            --pg-config /usr/lib/postgresql/${{ matrix.pg }}/bin/pg_config
+          NAME="exponential_fdw-${VERSION}-pg${{ matrix.pg }}-linux-amd64"
+          mkdir -p "dist/$NAME"
+          cp -r target/release/exponential_fdw-pg${{ matrix.pg }}/usr "dist/$NAME/"
+          cp README.md LICENSING.md LICENSE-* CHANGELOG.md "dist/$NAME/"
+          tar -C dist -czf "dist/$NAME.tar.gz" "$NAME"
+          (cd dist && sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256")
+          tar -tzf "dist/$NAME.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pg${{ matrix.pg }}
+          path: dist/*.tar.gz*
+
+  release:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Source bundle for PGXN
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          git archive --format=zip --prefix="exponential_fdw-${VERSION}/" -o "dist/exponential_fdw-${VERSION}-pgxn.zip" HEAD
+      - name: Notes from CHANGELOG.md
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v v="## $VERSION" '$0==v{on=1;next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          test -s notes.md
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag

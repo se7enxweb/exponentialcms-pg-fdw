@@ -1,0 +1,6 @@
+comment = 'Foreign data wrapper for the content REST API of Exponential CMS'
+default_version = '@CARGO_VERSION@'
+module_pathname = '$libdir/exponential_fdw'
+relocatable = false
+superuser = true
+trusted = false

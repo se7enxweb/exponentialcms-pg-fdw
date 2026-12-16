@@ -1,0 +1,9 @@
+# REUSE 3.3 (https://reuse.software/): every file of this repository is available under one of three licenses,
+# at your choice. The license texts are in LICENSES/ (and, for GitHub and npm, as LICENSE-* in the root).
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2026 7x (se7enx.com)", "Exponential Foundation and 7x"]
+SPDX-License-Identifier = "MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later"

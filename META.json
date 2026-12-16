@@ -1,0 +1,56 @@
+{
+   "name": "exponential_fdw",
+   "abstract": "Foreign data wrapper for the content REST API of Exponential CMS",
+   "description": "Exposes the headless content API of an Exponential CMS site (/api/content/v1) as PostgreSQL foreign tables: locations, content, search and one table per content class, with qual and LIMIT pushdown and cursor paging. Written in Rust with pgrx.",
+   "version": "0.0.1",
+   "maintainer": [
+      "7x <info@se7enx.com>"
+   ],
+   "license": [
+      "mit",
+      "lgpl_2_1",
+      "gpl_2"
+   ],
+   "provides": {
+      "exponential_fdw": {
+         "abstract": "Foreign data wrapper for the content REST API of Exponential CMS",
+         "file": "src/lib.rs",
+         "docfile": "README.md",
+         "version": "0.0.1"
+      }
+   },
+   "prereqs": {
+      "runtime": {
+         "requires": {
+            "PostgreSQL": "13.0.0"
+         }
+      }
+   },
+   "resources": {
+      "homepage": "https://github.com/se7enxweb/exponentialcms-pg-fdw",
+      "bugtracker": {
+         "web": "https://github.com/se7enxweb/exponentialcms-pg-fdw/issues"
+      },
+      "repository": {
+         "url": "https://github.com/se7enxweb/exponentialcms-pg-fdw.git",
+         "web": "https://github.com/se7enxweb/exponentialcms-pg-fdw",
+         "type": "git"
+      }
+   },
+   "generated_by": "7x",
+   "meta-spec": {
+      "version": "1.0.0",
+      "url": "https://pgxn.org/meta/spec.txt"
+   },
+   "release_status": "unstable",
+   "tags": [
+      "fdw",
+      "foreign data wrapper",
+      "rest",
+      "cms",
+      "headless",
+      "exponential",
+      "rust",
+      "pgrx"
+   ]
+}

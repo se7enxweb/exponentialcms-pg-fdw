@@ -1,0 +1,45 @@
+[package]
+name = "exponential_fdw"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.97.1"
+description = "PostgreSQL foreign data wrapper for the content REST API of Exponential CMS"
+license = "MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later"
+repository = "https://github.com/se7enxweb/exponentialcms-pg-fdw"
+homepage = "https://github.com/se7enxweb/exponentialcms-pg-fdw"
+readme = "README.md"
+keywords = ["postgresql", "fdw", "exponential", "cms", "headless"]
+categories = ["database"]
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["pg17"]
+pg13 = ["pgrx/pg13", "pgrx-tests/pg13", "supabase-wrappers/pg13"]
+pg14 = ["pgrx/pg14", "pgrx-tests/pg14", "supabase-wrappers/pg14"]
+pg15 = ["pgrx/pg15", "pgrx-tests/pg15", "supabase-wrappers/pg15"]
+pg16 = ["pgrx/pg16", "pgrx-tests/pg16", "supabase-wrappers/pg16"]
+pg17 = ["pgrx/pg17", "pgrx-tests/pg17", "supabase-wrappers/pg17"]
+pg18 = ["pgrx/pg18", "pgrx-tests/pg18", "supabase-wrappers/pg18"]
+pg_test = []
+
+[dependencies]
+pgrx = "=0.19.2"
+supabase-wrappers = { version = "=0.2.4", default-features = false }
+ureq = "2.12"
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+
+[dev-dependencies]
+pgrx-tests = "=0.19.2"
+
+[profile.dev]
+panic = "unwind"
+
+[profile.release]
+panic = "unwind"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
