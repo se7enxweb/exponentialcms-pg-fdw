@@ -42,7 +42,8 @@ SELECT id, name, fields->'metadata'->>'change' AS sitemap_change FROM exp.exp_co
 
 -- One table for a class named in LIMIT TO (its fields as JSONB, since the schema needs a token).
 IMPORT FOREIGN SCHEMA classes LIMIT TO (ng_article) FROM SERVER demo INTO exp;
-SELECT id, name, left(fields->'full_intro'->>'text', 60) AS intro FROM exp.ng_article ORDER BY id LIMIT 3;
+SELECT id, name, left(fields->'full_intro'->>'text', 60) AS intro
+  FROM exp.ng_article WHERE fields->'full_intro'->>'text' <> '' ORDER BY id LIMIT 3;
 
 -- What is pushed down.
 EXPLAIN (VERBOSE, COSTS OFF)
