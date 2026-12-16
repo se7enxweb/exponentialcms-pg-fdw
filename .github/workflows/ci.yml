@@ -98,9 +98,13 @@ jobs:
       - name: Install the extension
         run: cargo pgrx install --release --no-default-features --features "pg$PG" --pg-config /usr/lib/postgresql/$PG/bin/pg_config
       - name: Example queries (read-only, anonymous)
+        shell: bash
         run: |
-          sudo systemctl start postgresql || sudo pg_ctlcluster $PG main start
-          sudo -u postgres psql -v ON_ERROR_STOP=1 -X -f examples/demo.sql 2>&1 | tee demo.out
+          set -euo pipefail
+          BIN=/usr/lib/postgresql/$PG/bin
+          "$BIN/initdb" -D "$RUNNER_TEMP/pgdata" -U postgres --auth=trust >/dev/null
+          "$BIN/pg_ctl" -D "$RUNNER_TEMP/pgdata" -o "-k $RUNNER_TEMP -p 5499 -c listen_addresses=''" -l "$RUNNER_TEMP/pg.log" -w start
+          psql -h "$RUNNER_TEMP" -p 5499 -U postgres -v ON_ERROR_STOP=1 -X -f examples/demo.sql 2>&1 | tee demo.out
           {
             echo '## exponential_fdw against https://demo.exponential.earth'
             echo
