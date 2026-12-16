@@ -26,7 +26,8 @@ mod tests {
 
     /// The mock server the CI starts (tests/mock/server.py).
     fn mock_url() -> String {
-        std::env::var("EXP_MOCK_URL").unwrap_or_else(|_| "http://127.0.0.1:8787/api/content/v1".into())
+        std::env::var("EXP_MOCK_URL")
+            .unwrap_or_else(|_| "http://127.0.0.1:8787/api/content/v1".into())
     }
 
     fn setup(token: Option<&str>) {
@@ -53,7 +54,10 @@ mod tests {
     fn children_page_through_every_cursor() {
         setup(None);
         // 5 children of location 2, two per page: three requests
-        assert_eq!(count("SELECT count(*) FROM exp.exp_locations WHERE parent_location_id = 2"), 5);
+        assert_eq!(
+            count("SELECT count(*) FROM exp.exp_locations WHERE parent_location_id = 2"),
+            5
+        );
         assert_eq!(
             Spi::get_one::<String>(
                 "SELECT string_agg(name, ',' ORDER BY id) FROM exp.exp_locations WHERE parent_location_id = 2"
@@ -98,27 +102,41 @@ mod tests {
                 .unwrap(),
             "First story"
         );
-        assert_eq!(
-            Spi::get_one::<bool>("SELECT hidden FROM exp.exp_content WHERE id = 11")
+        assert!(
+            !Spi::get_one::<bool>("SELECT hidden FROM exp.exp_content WHERE id = 11")
                 .unwrap()
-                .unwrap(),
-            false
+                .unwrap()
         );
     }
 
     #[pg_test]
     fn keys_that_do_not_exist_are_no_rows() {
         setup(None);
-        assert_eq!(count("SELECT count(*) FROM exp.exp_content WHERE id IN (11, 999999)"), 1);
-        assert_eq!(count("SELECT count(*) FROM exp.exp_content WHERE remote_id = 'story-2'"), 1);
-        assert_eq!(count("SELECT count(*) FROM exp.exp_content WHERE location_id = 112"), 1);
-        assert_eq!(count("SELECT count(*) FROM exp.exp_content WHERE path = '/'"), 1);
+        assert_eq!(
+            count("SELECT count(*) FROM exp.exp_content WHERE id IN (11, 999999)"),
+            1
+        );
+        assert_eq!(
+            count("SELECT count(*) FROM exp.exp_content WHERE remote_id = 'story-2'"),
+            1
+        );
+        assert_eq!(
+            count("SELECT count(*) FROM exp.exp_content WHERE location_id = 112"),
+            1
+        );
+        assert_eq!(
+            count("SELECT count(*) FROM exp.exp_content WHERE path = '/'"),
+            1
+        );
     }
 
     #[pg_test]
     fn search() {
         setup(None);
-        assert_eq!(count("SELECT count(*) FROM exp.exp_search WHERE q = 'story'"), 3);
+        assert_eq!(
+            count("SELECT count(*) FROM exp.exp_search WHERE q = 'story'"),
+            3
+        );
         assert_eq!(
             Spi::get_one::<String>("SELECT q FROM exp.exp_search WHERE q = 'story' LIMIT 1")
                 .unwrap()
@@ -158,9 +176,12 @@ mod tests {
     #[pg_test]
     fn import_without_token_gives_generic_tables() {
         setup(None);
-        Spi::run("CREATE SCHEMA anon; IMPORT FOREIGN SCHEMA classes FROM SERVER mock INTO anon;").unwrap();
+        Spi::run("CREATE SCHEMA anon; IMPORT FOREIGN SCHEMA classes FROM SERVER mock INTO anon;")
+            .unwrap();
         assert_eq!(
-            count("SELECT count(*) FROM information_schema.foreign_tables WHERE foreign_table_schema = 'anon'"),
+            count(
+                "SELECT count(*) FROM information_schema.foreign_tables WHERE foreign_table_schema = 'anon'"
+            ),
             3
         );
         Spi::run("CREATE SCHEMA anon2; IMPORT FOREIGN SCHEMA classes LIMIT TO (article) FROM SERVER mock INTO anon2;")
@@ -182,7 +203,9 @@ mod tests {
             "bigint"
         );
         assert_eq!(
-            count("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'typed' AND table_name = 'folder'"),
+            count(
+                "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'typed' AND table_name = 'folder'"
+            ),
             0
         );
         assert_eq!(count("SELECT sum(rating)::bigint FROM typed.article"), 12);

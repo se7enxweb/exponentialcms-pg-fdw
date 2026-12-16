@@ -60,7 +60,7 @@ jobs:
           cargo pgrx init --pg${{ matrix.pg }} /usr/lib/postgresql/${{ matrix.pg }}/bin/pg_config
       - name: rustfmt
         if: matrix.pg == 17
-        run: cargo fmt --check
+        run: cargo fmt && git diff --exit-code
       - name: clippy
         run: cargo clippy --no-default-features --features "pg${{ matrix.pg }} pg_test" --tests -- -D warnings
       - name: Mock server

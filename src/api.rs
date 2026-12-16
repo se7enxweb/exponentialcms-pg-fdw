@@ -97,7 +97,8 @@ impl Client {
                     let body = resp
                         .into_string()
                         .map_err(|e| ApiError::Transport(e.to_string()))?;
-                    return serde_json::from_str(&body).map_err(|e| ApiError::Decode(e.to_string()));
+                    return serde_json::from_str(&body)
+                        .map_err(|e| ApiError::Decode(e.to_string()));
                 }
                 Err(ureq::Error::Status(status, resp)) => {
                     if (status == 429 || status == 503) && attempt < self.retries {
@@ -178,7 +179,9 @@ pub fn encode_segment(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char)
+            }
             _ => out.push_str(&format!("%{b:02X}")),
         }
     }
@@ -203,8 +206,10 @@ mod tests {
 
     #[test]
     fn last_page_has_no_cursor() {
-        let v: Value =
-            serde_json::from_str(r#"{"items":[],"total":0,"limit":1,"offset":0,"nextCursor":null}"#).unwrap();
+        let v: Value = serde_json::from_str(
+            r#"{"items":[],"total":0,"limit":1,"offset":0,"nextCursor":null}"#,
+        )
+        .unwrap();
         assert_eq!(parse_page(v).unwrap().next_cursor, None);
     }
 

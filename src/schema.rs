@@ -94,7 +94,11 @@ pub struct ClassInfo {
 }
 
 pub fn parse_classes(v: &Value) -> Vec<ClassInfo> {
-    let items = v.get("items").and_then(Value::as_array).cloned().unwrap_or_default();
+    let items = v
+        .get("items")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     items
         .iter()
         .filter_map(|c| {
@@ -112,7 +116,10 @@ pub fn parse_classes(v: &Value) -> Vec<ClassInfo> {
                         .filter_map(|f| {
                             Some((
                                 f.get("identifier")?.as_str()?.to_string(),
-                                f.get("datatype").and_then(Value::as_str).unwrap_or("").to_string(),
+                                f.get("datatype")
+                                    .and_then(Value::as_str)
+                                    .unwrap_or("")
+                                    .to_string(),
                             ))
                         })
                         .collect()
@@ -173,7 +180,13 @@ fn base_columns() -> Vec<String> {
         .collect()
 }
 
-fn ddl(schema: &str, server: &str, table: &str, columns: Vec<String>, options: &[(&str, &str)]) -> String {
+fn ddl(
+    schema: &str,
+    server: &str,
+    table: &str,
+    columns: Vec<String>,
+    options: &[(&str, &str)],
+) -> String {
     let opts: Vec<String> = options
         .iter()
         .map(|(k, v)| format!("{k} {}", quote_literal(v)))
@@ -201,7 +214,13 @@ pub fn generic_class_table_ddl(schema: &str, server: &str, class: &str) -> Strin
     let mut cols = base_columns();
     cols.push("\"fields\" jsonb".into());
     cols.push("\"raw\" jsonb".into());
-    ddl(schema, server, &table_name(class), cols, &[("kind", "class"), ("class", class)])
+    ddl(
+        schema,
+        server,
+        &table_name(class),
+        cols,
+        &[("kind", "class"), ("class", class)],
+    )
 }
 
 /// A table for one class with one typed column per field.
@@ -252,11 +271,20 @@ mod tests {
     fn maps_common_columns() {
         let i = item();
         assert_eq!(value_for_column(&i, "id"), Some(&Value::from(79)));
-        assert_eq!(value_for_column(&i, "parent_location_id"), Some(&Value::from(2)));
-        assert_eq!(value_for_column(&i, "url_alias"), Some(&Value::from("bold")));
+        assert_eq!(
+            value_for_column(&i, "parent_location_id"),
+            Some(&Value::from(2))
+        );
+        assert_eq!(
+            value_for_column(&i, "url_alias"),
+            Some(&Value::from("bold"))
+        );
         assert_eq!(value_for_column(&i, "title"), Some(&Value::from("Bold")));
         assert_eq!(value_for_column(&i, "name"), Some(&Value::from("Bold")));
-        assert_eq!(value_for_column(&i, "field_name"), Some(&Value::from("field called name")));
+        assert_eq!(
+            value_for_column(&i, "field_name"),
+            Some(&Value::from("field called name"))
+        );
         assert_eq!(value_for_column(&i, "nope"), None);
     }
 
@@ -302,6 +330,9 @@ mod tests {
         .unwrap();
         let c = parse_classes(&v);
         assert_eq!(c.len(), 1);
-        assert_eq!(c[0].fields, vec![("name".to_string(), "ezstring".to_string())]);
+        assert_eq!(
+            c[0].fields,
+            vec![("name".to_string(), "ezstring".to_string())]
+        );
     }
 }

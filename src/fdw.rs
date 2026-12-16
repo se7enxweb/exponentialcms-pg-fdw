@@ -202,15 +202,16 @@ impl TableOptions {
         let num = |k: &str| -> ExpResult<Option<i64>> {
             match m.get(k) {
                 None => Ok(None),
-                Some(v) => v
-                    .parse::<i64>()
-                    .map(Some)
-                    .map_err(|_| ExpFdwError::Query(format!("table option {k} '{v}' is not a number"))),
+                Some(v) => v.parse::<i64>().map(Some).map_err(|_| {
+                    ExpFdwError::Query(format!("table option {k} '{v}' is not a number"))
+                }),
             }
         };
         let class = m.get("class").cloned();
         if kind == "class" && class.is_none() {
-            return Err(ExpFdwError::Query("a table of kind 'class' needs the option class".into()));
+            return Err(ExpFdwError::Query(
+                "a table of kind 'class' needs the option class".into(),
+            ));
         }
         Ok(TableOptions {
             kind,
@@ -242,7 +243,10 @@ fn plan(t: &TableOptions, p: &Pushed) -> ExpResult<Source> {
     }
     if !p.location_ids.is_empty() {
         return Ok(Source::Single(
-            p.location_ids.iter().map(|i| format!("/locations/{i}")).collect(),
+            p.location_ids
+                .iter()
+                .map(|i| format!("/locations/{i}"))
+                .collect(),
             Vec::new(),
         ));
     }
@@ -685,11 +689,10 @@ impl ForeignDataWrapper<ExpFdwError> for ExponentialFdw {
         if let Source::Children {
             location, depth, ..
         } = &source
+            && (p.parent.is_none() || p.subtree.is_some())
         {
-            if p.parent.is_none() || p.subtree.is_some() {
-                self.echo_subtree = Some(*location);
-                self.echo_depth = Some(*depth);
-            }
+            self.echo_subtree = Some(*location);
+            self.echo_depth = Some(*depth);
         }
         if let Source::Search { subtree, .. } = &source {
             self.echo_subtree = *subtree;
@@ -812,7 +815,10 @@ impl ForeignDataWrapper<ExpFdwError> for ExponentialFdw {
                 if limited && !generic {
                     // without the schema: one table per class named in LIMIT TO, with the fields as JSONB
                     for name in &stmt.table_list {
-                        if schema::GENERIC_TABLES.iter().any(|(t, _)| *t == name.as_str()) {
+                        if schema::GENERIC_TABLES
+                            .iter()
+                            .any(|(t, _)| *t == name.as_str())
+                        {
                             continue;
                         }
                         out.push(schema::generic_class_table_ddl(schema_name, server, name));
@@ -916,7 +922,9 @@ mod tests {
             ..Default::default()
         };
         match plan(&opts("locations"), &p).ok().unwrap() {
-            Source::Children { location, depth, .. } => assert_eq!((location, depth), (97, 1)),
+            Source::Children {
+                location, depth, ..
+            } => assert_eq!((location, depth), (97, 1)),
             other => panic!("{other:?}"),
         }
     }
