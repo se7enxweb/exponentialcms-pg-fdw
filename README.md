@@ -32,7 +32,7 @@ CREATE SERVER demo FOREIGN DATA WRAPPER exponential_fdw
 CREATE USER MAPPING FOR CURRENT_USER SERVER demo OPTIONS (token 'expk_...');
 
 CREATE SCHEMA exp;
-IMPORT FOREIGN SCHEMA classes FROM SERVER demo INTO exp;
+IMPORT FOREIGN SCHEMA generic FROM SERVER demo INTO exp;
 
 SELECT id, class_identifier, name, modified FROM exp.exp_locations WHERE parent_location_id = 2;
 SELECT class_identifier, count(*) FROM exp.exp_locations WHERE subtree_of = 97 AND max_depth = 3 GROUP BY 1;
