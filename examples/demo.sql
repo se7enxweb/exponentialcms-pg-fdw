@@ -8,9 +8,9 @@ CREATE EXTENSION exponential_fdw;
 CREATE SERVER demo FOREIGN DATA WRAPPER exponential_fdw
   OPTIONS (base_url 'https://demo.exponential.earth/api/content/v1', page_size '50');
 
--- Anonymous: the classes are readable for signed-in requests only, so this creates the three generic tables.
+-- The three generic tables, whether or not the site lets anonymous requests read the classes.
 CREATE SCHEMA exp;
-IMPORT FOREIGN SCHEMA classes FROM SERVER demo INTO exp;
+IMPORT FOREIGN SCHEMA generic FROM SERVER demo INTO exp;
 SELECT foreign_table_name FROM information_schema.foreign_tables WHERE foreign_table_schema = 'exp' ORDER BY 1;
 
 -- The children of the root location (one request).
@@ -40,7 +40,8 @@ SELECT id, class_identifier, name FROM exp.exp_search WHERE q = 'healthy' LIMIT 
 SELECT id, name, url FROM exp.exp_content WHERE path = '/';
 SELECT id, name, fields->'metadata'->>'change' AS sitemap_change FROM exp.exp_content WHERE id = 95;
 
--- One table for a class named in LIMIT TO (its fields as JSONB, since the schema needs a token).
+-- One table for a class named in LIMIT TO (typed when the site lets the classes be read, else its fields as JSONB;
+-- the fields column is there in both).
 IMPORT FOREIGN SCHEMA classes LIMIT TO (ng_article) FROM SERVER demo INTO exp;
 SELECT id, name, left(fields->'full_intro'->>'text', 60) AS intro
   FROM exp.ng_article WHERE fields->'full_intro'->>'text' <> '' ORDER BY id LIMIT 3;
